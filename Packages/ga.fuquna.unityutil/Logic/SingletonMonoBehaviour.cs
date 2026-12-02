@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System;
+using System.Collections.Generic;
+using UnityEngine;
 
 namespace UnityUtil
 {
@@ -8,6 +10,11 @@ namespace UnityUtil
         
         // ReSharper disable once StaticMemberInGenericType
         private static bool _first = true;
+
+        static SingletonMonoBehaviour()
+        {
+            SingletonMonoBehaviourResetRegistry.Register(ResetStaticFields);
+        }
         
         public static T Instance
         {
@@ -48,6 +55,25 @@ namespace UnityUtil
             if (_instance == this)
             {
                 ResetStaticFields();
+            }
+        }
+    }
+
+    public static class SingletonMonoBehaviourResetRegistry
+    {
+        private static readonly HashSet<Action> ResetActions = new();
+
+        internal static void Register(Action resetAction)
+        {
+            ResetActions.Add(resetAction);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reset()
+        {
+            foreach (var resetAction in ResetActions)
+            {
+                resetAction();
             }
         }
     }
